@@ -46,7 +46,7 @@ window.DATOS_7MOMES = {
       etiqueta: "Linterna II · Calidez",
       titulo: "Cada abrazop que me das me hace sentir en casa", // <-- RELLENA AQUÍ
       subtitulo: "Mi lugar seguro", // <-- RELLENA AQUÍ
-      texto: "gracias por poder mi refugio cuando ya no puedo con la vida y siento que mi vida se colapsa🙃.", // <-- RELLENA AQUÍ
+      texto: "gracias por poder ser mi refugio cuando ya no puedo con la vida y siento que mi vida se colapsa🙃.", // <-- RELLENA AQUÍ
       fraseDestacada: "«Toda la noche se vuelve suave a tu lado.»" // <-- RELLENA AQUÍ
     },
     {
@@ -90,7 +90,7 @@ window.DATOS_7MOMES = {
       etiqueta: "Linterna VI · Constancia",
       titulo: "Un detalle inolvidable", // <-- RELLENA AQUÍ
       subtitulo: "Sin duda alguina me Fascinas😍", // <-- RELLENA AQUÍ
-      texto: "Me gustas desde lo mas arrglada hasta lo mas acabada de levantar.", // <-- RELLENA AQUÍ
+      texto: "Me gustas desde lo mas arreglada hasta lo mas acabada de levantar.", // <-- RELLENA AQUÍ
       fraseDestacada: "«Las cosas más sencillas a tu lado son las más valiosas.»" // <-- RELLENA AQUÍ
     },
     {
