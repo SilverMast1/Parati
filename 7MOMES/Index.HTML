@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Festival de Linternas · 7mo Mes 💕 Gabriel & Alexa</title>
+
+  <!-- Tipografías elegantes para estilo mágico / Enredados -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Dancing+Script:wght@600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,400;1,600&display=swap"
+    rel="stylesheet">
+
+  <!-- React 18, ReactDOM 18 & Babel Standalone para componentes fluidos -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg-sky-top: #03030d;
+      --bg-sky-mid: #0a0826;
+      --bg-lake: #050b1a;
+      --lantern-gold: #ffbe3b;
+      --lantern-glow: rgba(255, 190, 59, 0.45);
+      --lantern-warm: #ff7b00;
+      --card-glass: rgba(13, 16, 38, 0.75);
+      --card-border: rgba(255, 215, 0, 0.28);
+      --text-gold: #ffe6a7;
+      --text-sub: #d3cce3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-sky-top);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Canvas de fondo con cielo nocturno, lago reflectante y linternas flotando */
+    #ambientCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Bruma de lago bioluminiscente */
+    .lake-mist-layer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100vw;
+      height: 35vh;
+      background: linear-gradient(0deg, rgba(8, 20, 48, 0.5) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Contenedor React */
+    #root {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Barra Superior */
+    .top-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(3, 3, 13, 0.85) 0%, transparent 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      transition: all 0.3s ease;
+    }
+
+    .btn-return {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      border-radius: 99px;
+      color: var(--text-gold);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      backdrop-filter: blur(4px);
+      transition: all 0.3s ease;
+    }
+
+    .btn-return:hover {
+      background: rgba(255, 215, 0, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .music-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      background: rgba(255, 190, 59, 0.15);
+      border: 1px solid var(--lantern-gold);
+      border-radius: 99px;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(255, 190, 59, 0.25);
+      transition: all 0.3s ease;
+    }
+
+    .music-btn.playing {
+      background: linear-gradient(90deg, #ff9e00, #ff5400);
+      border-color: #ffbe3b;
+      box-shadow: 0 0 22px rgba(255, 158, 0, 0.6);
+      animation: pulseMusic 2.2s infinite;
+    }
+
+    @keyframes pulseMusic {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.04);
+      }
+    }
+
+    /* ─── PANTALLA DE BIENVENIDA / ENTRADA (GATE) ─── */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1b0a2a 0%, #03030d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 99999;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+
+    .gate-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gate-card {
+      background: rgba(18, 14, 42, 0.82);
+      border: 1.5px solid rgba(255, 190, 59, 0.45);
+      border-radius: 32px;
+      padding: 35px 24px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(255, 190, 59, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: gatePop 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes gatePop {
+      from {
+        transform: scale(0.92);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .gate-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      background: rgba(255, 190, 59, 0.15);
+      border: 1px solid rgba(255, 190, 59, 0.4);
+      border-radius: 99px;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-gold);
+      margin-bottom: 16px;
+    }
+
+    .gate-lantern-preview {
+      width: 85px;
+      height: 110px;
+      margin-bottom: 14px;
+      animation: floatMiniLantern 2.8s infinite alternate;
+    }
+
+    .gate-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .gate-couple {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.2rem;
+      color: #ff9e00;
+      margin-bottom: 12px;
+    }
+
+    .gate-desc {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    .btn-enter-gate {
+      background: linear-gradient(135deg, #ffbe3b 0%, #ff9e00 50%, #e8590c 100%);
+      color: #0d0418;
+      border: none;
+      border-radius: 99px;
+      padding: 14px 34px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(255, 190, 59, 0.5);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-enter-gate:hover,
+    .btn-enter-gate:active {
+      transform: scale(1.05);
+      box-shadow: 0 0 35px rgba(255, 190, 59, 0.75);
+    }
+
+    /* ─── PANTALLA HERO (Inicio del Festival) ─── */
+    .hero-section {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 30px 20px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 18px;
+      background: rgba(255, 190, 59, 0.15);
+      border: 1px solid rgba(255, 190, 59, 0.4);
+      border-radius: 99px;
+      font-size: 0.82rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-gold);
+      margin-bottom: 20px;
+      animation: fadeInDown 1.2s ease;
+    }
+
+    .hero-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.2rem, 7vw, 3.8rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #ffffff 10%, #ffeaa7 55%, #ffb703 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 25px rgba(255, 183, 3, 0.5));
+      margin-bottom: 12px;
+      line-height: 1.15;
+    }
+
+    .hero-couple {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.4rem, 8vw, 4.2rem);
+      color: #ff9e00;
+      text-shadow: 0 0 20px rgba(255, 158, 0, 0.6), 0 0 40px rgba(255, 84, 0, 0.3);
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 3.5vw, 1.25rem);
+      color: var(--text-sub);
+      max-width: 540px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    /* Linterna Principal Flotante */
+    .hero-lantern-wrap {
+      width: 140px;
+      height: 190px;
+      margin: 15px auto 35px;
+      position: relative;
+      cursor: pointer;
+      animation: floatLanternHero 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatLanternHero {
+
+      0%,
+      100% {
+        transform: translateY(0px) rotate(-1.5deg);
+      }
+
+      50% {
+        transform: translateY(-16px) rotate(2deg);
+      }
+    }
+
+    .lantern-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 28px rgba(255, 170, 0, 0.75));
+    }
+
+    .scroll-hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-gold);
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      animation: bounceHint 2.4s infinite;
+      cursor: pointer;
+    }
+
+    @keyframes bounceHint {
+
+      0%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.8;
+      }
+
+      50% {
+        transform: translateY(10px);
+        opacity: 1;
+      }
+    }
+
+    .scroll-mouse {
+      width: 26px;
+      height: 42px;
+      border: 2px solid var(--lantern-gold);
+      border-radius: 20px;
+      position: relative;
+    }
+
+    .scroll-mouse::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 8px;
+      background: var(--lantern-gold);
+      border-radius: 4px;
+      animation: mouseWheel 1.5s infinite;
+    }
+
+    @keyframes mouseWheel {
+      0% {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(-50%, 16px);
+        opacity: 0;
+      }
+    }
+
+    /* ─── LÍNEA DEL TIEMPO / RECORRIDO DE LINTERNAS AL HACER SCROLL ─── */
+    .stream-container {
+      position: relative;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* Línea luminosa central que guía el scroll */
+    .stream-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg,
+          transparent 0%,
+          rgba(255, 190, 59, 0.7) 15%,
+          rgba(255, 158, 0, 0.85) 85%,
+          transparent 100%);
+      transform: translateX(-50%);
+      z-index: 1;
+      box-shadow: 0 0 16px rgba(255, 190, 59, 0.6);
+    }
+
+    /* Tarjeta de Momento (Scroll-Revealed) */
+    .moment-wrapper {
+      position: relative;
+      margin: 70px 0 110px;
+      z-index: 5;
+    }
+
+    .moment-card {
+      background: var(--card-glass);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 190, 59, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transform: translateY(40px) scale(0.96);
+      opacity: 0;
+      transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .moment-card.in-view {
+      transform: translateY(0px) scale(1);
+      opacity: 1;
+    }
+
+    /* Encabezado de la tarjeta con linterna flotante */
+    .moment-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .moment-mini-lantern {
+      width: 48px;
+      height: 60px;
+      flex-shrink: 0;
+      animation: floatMiniLantern 3.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatMiniLantern {
+      0% {
+        transform: translateY(0) rotate(-3deg);
+        filter: drop-shadow(0 0 8px rgba(255, 190, 59, 0.6));
+      }
+
+      100% {
+        transform: translateY(-8px) rotate(3deg);
+        filter: drop-shadow(0 0 16px rgba(255, 190, 59, 0.95));
+      }
+    }
+
+    .moment-tag {
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--lantern-gold);
+      font-weight: 600;
+    }
+
+    .moment-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    /* Marco de Foto con Efecto Cálido y Reflejo */
+    .moment-photo-box {
+      position: relative;
+      width: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 25px rgba(255, 190, 59, 0.2);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      margin-bottom: 20px;
+      background: #080a18;
+    }
+
+    .moment-photo {
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s ease;
+    }
+
+    .moment-card:hover .moment-photo {
+      transform: scale(1.025);
+    }
+
+    /* Halo cálido sobre la foto */
+    .moment-photo-glow {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 190, 59, 0.12) 0%, transparent 40%, rgba(5, 11, 26, 0.65) 100%);
+      pointer-events: none;
+    }
+
+    .moment-sub {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.5rem;
+      color: #ffbe3b;
+      margin-bottom: 12px;
+    }
+
+    .moment-text {
+      font-size: 0.98rem;
+      color: #e2daf0;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .moment-quote {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: var(--text-gold);
+      border-left: 3px solid var(--lantern-gold);
+      padding-left: 14px;
+      font-size: 1.05rem;
+      margin-top: 10px;
+    }
+
+    /* ─── CARTA FINAL (Gran Linterna de Cierre) ─── */
+    .final-section {
+      position: relative;
+      max-width: 680px;
+      margin: 60px auto 100px;
+      padding: 0 20px;
+      z-index: 10;
+    }
+
+    .letter-card {
+      background: linear-gradient(175deg, rgba(28, 22, 54, 0.92) 0%, rgba(15, 12, 34, 0.96) 100%);
+      border: 2px solid rgba(255, 190, 59, 0.6);
+      border-radius: 32px;
+      padding: clamp(26px, 6vw, 45px);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 50px rgba(255, 190, 59, 0.35);
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .letter-card::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(255, 190, 59, 0.35) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .letter-header-icon {
+      font-size: 3rem;
+      text-align: center;
+      margin-bottom: 12px;
+      animation: floatMiniLantern 3s infinite alternate;
+    }
+
+    .letter-saludo {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.2rem, 6vw, 3rem);
+      color: #ffbe3b;
+      text-shadow: 0 0 15px rgba(255, 190, 59, 0.4);
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .letter-body p {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      line-height: 1.85;
+      color: #f7f3ff;
+      margin-bottom: 20px;
+      text-align: justify;
+    }
+
+    .letter-footer {
+      margin-top: 35px;
+      text-align: right;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.9rem;
+      color: #ffb703;
+      white-space: pre-line;
+      line-height: 1.35;
+    }
+
+    /* Botón flotante para soltar linternas mágicas con toques */
+    .magic-touch-tip {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 0.88rem;
+      color: var(--text-gold);
+      opacity: 0.85;
+    }
+
+    /* Footer */
+    .site-footer {
+      text-align: center;
+      padding: 40px 20px 60px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      color: var(--text-gold);
+      letter-spacing: 2px;
+      position: relative;
+      z-index: 10;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Canvas con estrellas centelleantes, lago nocturno y linternas que flotan continuamente -->
+  <canvas id="ambientCanvas"></canvas>
+  <div class="lake-mist-layer"></div>
+
+  <!-- Audio de fondo (musica.mp3) -->
+  <audio id="bgMusic" loop preload="auto"></audio>
+
+  <!-- Contenedor Montado por React -->
+  <div id="root"></div>
+
+  <!-- Datos del mes cargados de forma desacoplada -->
+  <script src="datos.js"></script>
+
+  <!-- Componente React Principal (Festival de Linternas) -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Componente SVG de una Linterna Estilo Tangled/Enredados
+    const LanternIcon = ({ size = 60, glowColor = "#ffbe3b" }) => (
+      <svg viewBox="0 0 100 130" width={size} height={(size * 130) / 100} className="lantern-svg">
+        <defs>
+          <radialGradient id={`flameGlow-${size}`} cx="50%" cy="65%" r="45%">
+            <stop offset="0%" stopColor="#fff8db" />
+            <stop offset="35%" stopColor={glowColor} />
+            <stop offset="75%" stopColor="#ff5400" />
+            <stop offset="100%" stopColor="transparent" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`paperGrad-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffea9f" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#ffaa00" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#d9480f" stopOpacity="0.92" />
+          </linearGradient>
+        </defs>
+
+        {/* Resplandor cálido exterior */}
+        <ellipse cx="50" cy="70" rx="42" ry="48" fill={`url(#flameGlow-${size})`} opacity="0.8" />
+
+        {/* Cuerpo de papel de la linterna */}
+        <path d="M26,30 Q50,22 74,30 Q82,75 74,105 Q50,114 26,105 Q18,75 26,30 Z"
+          fill={`url(#paperGrad-${size})`} stroke="#ffe8a3" strokeWidth="1.5" />
+
+        {/* Varillas de madera de la linterna */}
+        <path d="M26,30 Q50,38 74,30" fill="none" stroke="#662200" strokeWidth="2.5" />
+        <path d="M26,105 Q50,113 74,105" fill="none" stroke="#662200" strokeWidth="2.5" />
+        <path d="M38,32 Q35,70 38,103" fill="none" stroke="#993d00" strokeWidth="1" strokeDasharray="3,3" opacity="0.6" />
+        <path d="M62,32 Q65,70 62,103" fill="none" stroke="#993d00" strokeWidth="1" strokeDasharray="3,3" opacity="0.6" />
+
+        {/* Llama interior brillante */}
+        <circle cx="50" cy="72" r="14" fill="#ffffff" filter="blur(2px)" opacity="0.9" />
+        <circle cx="50" cy="72" r="8" fill="#ffe066" />
+      </svg>
+    );
+
+    // Componente para cada Tarjeta de Momento que se anima conforme entra en la vista
+    const MomentCard = ({ item, index }) => {
+      const cardRef = useRef(null);
+      const [isVisible, setIsVisible] = useState(false);
+
+      useEffect(() => {
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) {
+              setIsVisible(true);
+            }
+          },
+          { threshold: 0.22 }
+        );
+
+        if (cardRef.current) {
+          observer.observe(cardRef.current);
+        }
+
+        return () => {
+          if (cardRef.current) observer.unobserve(cardRef.current);
+        };
+      }, []);
+
+      return (
+        <div className="moment-wrapper">
+          <div ref={cardRef} className={`moment-card ${isVisible ? 'in-view' : ''}`}>
+
+            <div className="moment-header">
+              <div className="moment-mini-lantern">
+                <LanternIcon size={46} glowColor={item.colorLuz || "#ffbe3b"} />
+              </div>
+              <div>
+                <span className="moment-tag">{item.etiqueta}</span>
+                <h3 className="moment-title">{item.titulo}</h3>
+              </div>
+            </div>
+
+            <div className="moment-photo-box">
+              <img
+                src={item.foto}
+                alt={item.titulo}
+                className="moment-photo"
+                loading="lazy"
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+              <div className="moment-photo-glow"></div>
+            </div>
+
+            <div className="moment-sub">{item.subtitulo}</div>
+            <p className="moment-text">{item.texto}</p>
+            {item.fraseDestacada && (
+              <blockquote className="moment-quote">
+                {item.fraseDestacada}
+              </blockquote>
+            )}
+
+          </div>
+        </div>
+      );
+    };
+
+    // Componente Principal
+    function App() {
+      const datos = window.DATOS_7MOMES || {};
+      const { config = {}, momentos = [], cartaFinal = {} } = datos;
+
+      const [hasEntered, setHasEntered] = useState(false);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [musicError, setMusicError] = useState(null);
+      const audioRef = useRef(null);
+
+      const handleEnter = () => {
+        setHasEntered(true);
+        // Iniciar música automáticamente al presionar el botón de bienvenida
+        const audio = audioRef.current || document.getElementById('bgMusic');
+        if (audio) {
+          if (!audio.src || audio.src === window.location.href) {
+            audio.src = config.musicFile || "musica.mp3";
+          }
+          audio.play()
+            .then(() => {
+              setIsPlaying(true);
+              setMusicError(null);
+            })
+            .catch(() => {
+              // Si el archivo está vacío o no se encuentra
+            });
+        }
+      };
+
+      useEffect(() => {
+        const audio = document.getElementById('bgMusic');
+        if (audio && config.musicFile) {
+          audio.src = config.musicFile;
+          audioRef.current = audio;
+
+          // Event listeners nativos para mantener sincronizado el estado del audio
+          const onPlay = () => { setIsPlaying(true); setMusicError(null); };
+          const onPause = () => setIsPlaying(false);
+          const onError = (e) => {
+            console.warn("Audio error:", e);
+            setIsPlaying(false);
+          };
+
+          audio.addEventListener('play', onPlay);
+          audio.addEventListener('pause', onPause);
+          audio.addEventListener('error', onError);
+
+          return () => {
+            audio.removeEventListener('play', onPlay);
+            audio.removeEventListener('pause', onPause);
+            audio.removeEventListener('error', onError);
+          };
+        }
+      }, [config.musicFile]);
+
+      const toggleMusic = () => {
+        const audio = audioRef.current || document.getElementById('bgMusic');
+        if (!audio) return;
+
+        if (isPlaying) {
+          audio.pause();
+          setIsPlaying(false);
+        } else {
+          // Si el audio estaba pausado o no iniciado, forzar carga si es necesario
+          if (!audio.src || audio.src === window.location.href) {
+            audio.src = config.musicFile || "musica.mp3";
+          }
+
+          audio.play()
+            .then(() => {
+              setIsPlaying(true);
+              setMusicError(null);
+            })
+            .catch((err) => {
+              console.error("Playback error:", err);
+              setIsPlaying(false);
+              setMusicError("El archivo musica.mp3 parece estar vacío (0 bytes) o dañado. Por favor reemplázalo con una canción válida.");
+            });
+        }
+      };
+
+      const handleScrollDown = () => {
+        window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' });
+      };
+
+      return (
+        <div>
+          {/* Menú de Entrada / Puerta de Bienvenida (Gate) */}
+          <div className={`gate-overlay ${hasEntered ? 'hidden' : ''}`}>
+            <div className="gate-card">
+              <span className="gate-badge">🏮 7 Meses Juntos 🏮</span>
+              <div className="gate-lantern-preview">
+                <LanternIcon size={85} />
+              </div>
+              <h2 className="gate-title">Festival de Linternas</h2>
+              <div className="gate-couple">{config.names}</div>
+              <p className="gate-desc">
+                Los 7 meses mas amados de mi vida✨❤️
+              </p>
+              <button className="btn-enter-gate" onClick={handleEnter}>
+                <span>✨ Entrar al Festival</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Barra Superior con Música y Regreso */}
+          <header className="top-nav">
+            <a href="../index.html" className="btn-return">
+              ← Inicio
+            </a>
+            <button
+              className={`music-btn ${isPlaying ? 'playing' : ''}`}
+              onClick={toggleMusic}
+              aria-label="Reproducir música"
+            >
+              <span>{isPlaying ? '🎵 Sonando...' : '▶ Música'}</span>
+            </button>
+          </header>
+
+          {musicError && (
+            <div style={{
+              position: 'fixed',
+              top: '70px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: 'rgba(217, 72, 15, 0.95)',
+              color: '#fff',
+              padding: '12px 20px',
+              borderRadius: '16px',
+              zIndex: 999,
+              maxWidth: '90%',
+              fontSize: '0.88rem',
+              boxShadow: '0 8px 25px rgba(0,0,0,0.5)',
+              textAlign: 'center',
+              border: '1px solid #ffd166',
+              animation: 'fadeInDown 0.4s ease'
+            }}>
+              ⚠️ {musicError}
+              <button
+                onClick={() => setMusicError(null)}
+                style={{ marginLeft: '12px', background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}>
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* Sección Hero / Bienvenida */}
+          <section className="hero-section">
+            <span className="hero-badge">✨ 7 Meses Juntos ✨</span>
+            <h1 className="hero-title">{config.tituloHero}</h1>
+            <h2 className="hero-couple">{config.names}</h2>
+            <p className="hero-sub">{config.subtituloHero}</p>
+
+            <div className="hero-lantern-wrap" onClick={toggleMusic} title="Toca la linterna para música">
+              <LanternIcon size={130} />
+            </div>
+
+            <div className="scroll-hint" onClick={handleScrollDown}>
+              <span>Desliza para ver nuestras linternas</span>
+              <div className="scroll-mouse"></div>
+            </div>
+          </section>
+
+          {/* Recorrido Dinámico de las 8 Linternas */}
+          <main className="stream-container">
+            <div className="stream-line"></div>
+
+            {momentos.map((item, index) => (
+              <MomentCard key={item.id || index} item={item} index={index} />
+            ))}
+          </main>
+
+          {/* Carta de Amor Final */}
+          <section className="final-section">
+            <div className="letter-card">
+              <div className="letter-header-icon">🏮</div>
+              <h2 className="letter-saludo">{cartaFinal.encabezado}</h2>
+
+              <div className="letter-body">
+                {cartaFinal.parrafos && cartaFinal.parrafos.map((parrafo, i) => (
+                  <p key={i}>{parrafo}</p>
+                ))}
+              </div>
+
+              <div className="letter-footer">
+                {cartaFinal.despedida}
+              </div>
+            </div>
+
+            <p className="magic-touch-tip">
+              🏮 Toca cualquier parte de la pantalla para soltar una linterna flotante hacia el cielo ✨
+            </p>
+          </section>
+
+          <footer className="site-footer">
+            ♥ {config.names} · 7 Meses de Amor Infinito ♥
+          </footer>
+        </div>
+      );
+    }
+
+    // Renderizar la aplicación React
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+    // ─── ANIMACIÓN EN CANVAS: CIELO NOCTURNO, ESTRELLAS & LINTERNAS FLOTANTES ───
+    (function initLanternCanvas() {
+      const canvas = document.getElementById('ambientCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      // Estrellas titilantes
+      const stars = Array.from({ length: 85 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * (height * 0.7),
+        radius: Math.random() * 1.5 + 0.4,
+        alpha: Math.random() * 0.8 + 0.2,
+        speed: Math.random() * 0.02 + 0.005
+      }));
+
+      // Linternas flotantes de fondo
+      const lanterns = Array.from({ length: 28 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() * 18 + 12,
+        speedY: Math.random() * 0.5 + 0.25,
+        speedX: (Math.random() - 0.5) * 0.35,
+        alpha: Math.random() * 0.6 + 0.35,
+        swayAngle: Math.random() * Math.PI * 2,
+        swaySpeed: Math.random() * 0.02 + 0.01,
+        colorGlow: Math.random() > 0.4 ? 'rgba(255, 180, 50,' : 'rgba(255, 120, 20,'
+      }));
+
+      // Interacción táctil: soltar linternas con un toque o clic
+      window.addEventListener('pointerdown', (e) => {
+        // Evitar que el clic en botones genere linternas excesivas
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return;
+
+        lanterns.push({
+          x: e.clientX,
+          y: e.clientY,
+          size: Math.random() * 24 + 18,
+          speedY: Math.random() * 0.8 + 0.6,
+          speedX: (Math.random() - 0.5) * 0.5,
+          alpha: 0.95,
+          swayAngle: 0,
+          swaySpeed: 0.025,
+          colorGlow: 'rgba(255, 210, 80,'
+        });
+      });
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Degradado de cielo nocturno con tonalidad azul profunda / púrpura
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, '#03030d');
+        skyGrad.addColorStop(0.55, '#0b0826');
+        skyGrad.addColorStop(1, '#050c1f');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Estrellas
+        stars.forEach((star) => {
+          star.alpha += star.speed;
+          const currentAlpha = 0.3 + 0.7 * Math.abs(Math.sin(star.alpha));
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${currentAlpha})`;
+          ctx.fill();
+        });
+
+        // Linternas Flotando suavemente hacia arriba
+        lanterns.forEach((l, index) => {
+          l.y -= l.speedY;
+          l.swayAngle += l.swaySpeed;
+          l.x += Math.sin(l.swayAngle) * 0.45 + l.speedX;
+
+          // Si sale por arriba, reaparece abajo
+          if (l.y < -50) {
+            l.y = height + 40;
+            l.x = Math.random() * width;
+          }
+
+          // Dibujo de la linterna suave
+          ctx.save();
+          ctx.translate(l.x, l.y);
+
+          // Resplandor cálido
+          const radGrad = ctx.createRadialGradient(0, 0, l.size * 0.15, 0, 0, l.size * 1.6);
+          radGrad.addColorStop(0, `${l.colorGlow} ${l.alpha})`);
+          radGrad.addColorStop(0.5, `${l.colorGlow} ${l.alpha * 0.35})`);
+          radGrad.addColorStop(1, 'transparent');
+
+          ctx.fillStyle = radGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, l.size * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cuerpo de la linterna
+          ctx.fillStyle = `rgba(255, 220, 130, ${l.alpha * 0.95})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, l.size * 0.45, l.size * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Centro de fuego
+          ctx.fillStyle = `rgba(255, 255, 255, ${l.alpha})`;
+          ctx.beginPath();
+          ctx.arc(0, l.size * 0.1, l.size * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        });
+
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    })();
+  </script>
+</body>
+
+</html>
