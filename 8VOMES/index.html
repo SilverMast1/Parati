@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8 Meses Juntos · Nuestro Año Nuevo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Dancing+Script:wght@600;700&family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="datos.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // 1. FireworksCanvas: twinkling stars + golden/pink fireworks + click bursts
+    function FireworksCanvas({ burstSignal }) {
+      const canvasRef = useRef(null);
+      const particlesRef = useRef([]);
+      const starsRef = useRef([]);
+
+      const spawnBurst = (x, y, count = 42) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const cx = x ?? Math.random() * canvas.width;
+        const cy = y ?? (Math.random() * canvas.height * 0.5 + canvas.height * 0.1);
+        const colors = ['#f2cf8d', '#f4a6b8', '#fff4d6', '#ffd1dc', '#e8b86d'];
+        const baseColor = colors[Math.floor(Math.random() * colors.length)];
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = 1.2 + Math.random() * 3.8;
+          particlesRef.current.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.014,
+            radius: 1.4 + Math.random() * 2.2,
+            color: Math.random() > 0.3 ? baseColor : colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      };
+
+      useEffect(() => {
+        if (!burstSignal) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const count = burstSignal.massive ? 8 : 3;
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            spawnBurst(
+              canvas.width * (0.15 + Math.random() * 0.7),
+              canvas.height * (0.12 + Math.random() * 0.45),
+              burstSignal.massive ? 56 : 38
+            );
+          }, i * 140);
+        }
+      }, [burstSignal]);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let animId;
+
+        const initStars = () => {
+          starsRef.current = Array.from({ length: 70 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.5 + 0.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.015 + Math.random() * 0.025
+          }));
+        };
+
+        const resize = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          initStars();
+        };
+
+        const handleClick = (e) => {
+          spawnBurst(e.clientX, e.clientY, 36);
+        };
+
+        resize();
+        window.addEventListener('resize', resize);
+        window.addEventListener('click', handleClick);
+
+        const loop = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Twinkling stars
+          for (const s of starsRef.current) {
+            s.phase += s.speed;
+            const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.phase));
+            ctx.fillStyle = `rgba(242, 207, 141, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (Math.random() < 0.022) {
+            spawnBurst();
+          }
+
+          const list = particlesRef.current;
+          for (let i = list.length - 1; i >= 0; i--) {
+            const p = list[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.028;
+            p.vx *= 0.99;
+            p.alpha -= p.decay;
+            if (p.alpha <= 0) {
+              list.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          animId = requestAnimationFrame(loop);
+        };
+
+        loop();
+        return () => {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('resize', resize);
+          window.removeEventListener('click', handleClick);
+        };
+      }, []);
+
+      return <canvas id="fireworks-canvas" ref={canvasRef} />;
+    }
+
+    // 2. TopNav
+    function TopNav({ isPlaying, onToggleMusic }) {
+      return (
+        <nav className="top-nav">
+          <a href="../index.html" className="back-link">← Volver al Portal</a>
+          <button
+            type="button"
+            id="music-toggle"
+            className={`music-btn ${isPlaying ? 'playing' : ''}`}
+            onClick={onToggleMusic}
+            aria-pressed={isPlaying}
+          >
+            {isPlaying ? '❚❚ Música' : '▶ Música'}
+          </button>
+        </nav>
+      );
+    }
+
+    // 3. GateScreen
+    function GateScreen({ relacion, onEnter }) {
+      return (
+        <section id="gate-screen" className="gate-screen">
+          <div className="floating-hearts" aria-hidden="true">
+            <span>✨</span><span>❤️</span><span>🥂</span><span>💖</span><span>✨</span>
+          </div>
+          <div className="gate-content fade-up">
+            <p className="gate-eyebrow">23 de abril · 8 meses juntos</p>
+            <h1 className="shimmer-title">{relacion.titulo || '8 Meses Juntos'}</h1>
+            <p className="gate-subtitle">{relacion.subtitulo || 'Rumbo a nuestro primer año'}</p>
+            <button type="button" id="enter-btn" className="enter-btn" onClick={onEnter}>
+              Iniciar nuestro año ✨
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // 4. AnimatedNumber
+    function AnimatedNumber({ value, duration = 1200 }) {
+      const [display, setDisplay] = useState(0);
+
+      useEffect(() => {
+        const target = Number(value) || 0;
+        let start = null;
+        let rafId;
+
+        const step = (ts) => {
+          if (!start) start = ts;
+          const progress = Math.min(1, (ts - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setDisplay(Math.round(target * eased));
+          if (progress < 1) rafId = requestAnimationFrame(step);
+        };
+
+        rafId = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(rafId);
+      }, [value, duration]);
+
+      return <>{display.toLocaleString('es-MX')}</>;
+    }
+
+    // 5. WrappedSection (Carrusel continuo sin flechas, deslizable con el dedo)
+    function WrappedSection({ relacion, wrapped }) {
+      const trackRef = useRef(null);
+      const isPausedRef = useRef(false);
+
+      const daysTogether = useMemo(() => {
+        if (!relacion.fechaInicio) return 0;
+        const diff = Math.max(0, Date.now() - new Date(relacion.fechaInicio).getTime());
+        return Math.floor(diff / (1000 * 60 * 60 * 24));
+      }, [relacion.fechaInicio]);
+
+      const total = wrapped.totalMensajes || 1;
+      const gabrielPct = Math.round(((wrapped.gabrielMensajes || 0) / total) * 100);
+      const alexaPct = 100 - gabrielPct;
+
+      const slides = [
+        {
+          key: 'msgs',
+          content: (
+            <>
+              <span className="wrapped-label">Mensajes intercambiados</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.totalMensajes || 0} /></strong>
+              <div className="wrapped-bar">
+                <div className="wrapped-bar__gabriel" style={{ width: `${gabrielPct}%` }} />
+                <div className="wrapped-bar__alexa" style={{ width: `${alexaPct}%` }} />
+              </div>
+              <div className="wrapped-legend">
+                <span>{relacion.nombre1 || 'Gabriel'}: {(wrapped.gabrielMensajes || 0).toLocaleString('es-MX')} ({gabrielPct}%)</span>
+                <span>{relacion.nombre2 || 'Alexa'}: {(wrapped.alexaMensajes || 0).toLocaleString('es-MX')} ({alexaPct}%)</span>
+              </div>
+            </>
+          )
+        },
+        {
+          key: 'teamo',
+          content: (
+            <>
+              <span className="wrapped-label">Veces que nos dijimos "Te amo"</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.teAmoTotal || 0} /></strong>
+              <p className="wrapped-sub">
+                {relacion.nombre1 || 'Gabriel'}: {wrapped.teAmoGabriel || 0} · {relacion.nombre2 || 'Alexa'}: {wrapped.teAmoAlexa || 0}
+              </p>
+            </>
+          )
+        },
+        {
+          key: 'tequiero',
+          content: (
+            <>
+              <span className="wrapped-label">Veces que nos dijimos "Te quiero"</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.teQuieroTotal || 0} /></strong>
+              <p className="wrapped-sub">
+                {relacion.nombre2 || 'Alexa'}: {wrapped.teQuieroAlexa || 0} · {relacion.nombre1 || 'Gabriel'}: {wrapped.teQuieroGabriel || 0}
+              </p>
+            </>
+          )
+        },
+        {
+          key: 'dia',
+          content: (
+            <>
+              <span className="wrapped-label">Día más activo</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.diaMasActivo?.cantidad || 0} /> msgs</strong>
+              <p className="wrapped-sub">{wrapped.diaMasActivo?.fecha}</p>
+            </>
+          )
+        },
+        {
+          key: 'mes',
+          content: (
+            <>
+              <span className="wrapped-label">Mes más activo</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.mesMasActivo?.cantidad || 0} /> msgs</strong>
+              <p className="wrapped-sub">{wrapped.mesMasActivo?.mes}</p>
+            </>
+          )
+        },
+        {
+          key: 'stickers',
+          content: (
+            <>
+              <span className="wrapped-label">Stickers enviados</span>
+              <strong className="wrapped-value"><AnimatedNumber value={wrapped.stickers || 0} /></strong>
+              <p className="wrapped-sub">Puro cariño en cada chat</p>
+            </>
+          )
+        },
+        {
+          key: 'emojis',
+          content: (
+            <>
+              <span className="wrapped-label">Nuestros emojis favoritos</span>
+              <div className="emoji-list">
+                {(wrapped.topEmojis || []).map((item, idx) => (
+                  <span key={idx} className="emoji-pill">
+                    {item.emoji} <small>{item.count.toLocaleString('es-MX')}</small>
+                  </span>
+                ))}
+              </div>
+            </>
+          )
+        }
+      ];
+
+      useEffect(() => {
+        const el = trackRef.current;
+        if (!el) return;
+        let rafId;
+
+        const step = () => {
+          if (!isPausedRef.current && el.scrollWidth > el.clientWidth) {
+            el.scrollLeft += 0.55;
+            if (el.scrollLeft >= el.scrollWidth / 2) {
+              el.scrollLeft = 0;
+            }
+          }
+          rafId = requestAnimationFrame(step);
+        };
+
+        rafId = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(rafId);
+      }, []);
+
+      const pauseGlide = () => { isPausedRef.current = true; };
+      const resumeGlide = () => { isPausedRef.current = false; };
+
+      return (
+        <section id="wrapped-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">Nuestro 8 Meses Wrapped</h2>
+            <p id="days-counter" className="days-counter">
+              <AnimatedNumber value={daysTogether} /> días juntos
+            </p>
+            <p className="wrapped-kicker">Métricas de puro WhatsApp desde que somos novios✨❤️</p>
+          </div>
+
+          <div
+            ref={trackRef}
+            className="wrapped-track"
+            onTouchStart={pauseGlide}
+            onTouchEnd={resumeGlide}
+            onPointerDown={pauseGlide}
+            onPointerUp={resumeGlide}
+            onMouseEnter={pauseGlide}
+            onMouseLeave={resumeGlide}
+          >
+            {[...slides, ...slides].map((slide, idx) => (
+              <article key={`${slide.key}-${idx}`} className="wrapped-card glass-card carousel-card">
+                {slide.content}
+              </article>
+            ))}
+          </div>
+          <p className="swipe-hint">Desliza con tu dedo para explorar ✨</p>
+        </section>
+      );
+    }
+
+    // 6. MilestonesSection
+    function MilestonesSection({ hitosChat, relacion = {}, wrapped = {} }) {
+      const teAmoTotal = Number(wrapped.teAmoTotal || 0);
+      const teAmoGabriel = Number(wrapped.teAmoGabriel || 0);
+      const teAmoAlexa = Number(wrapped.teAmoAlexa || 0);
+      const safeTotal = teAmoTotal || 1;
+      const gabrielPct = Math.round((teAmoGabriel / safeTotal) * 100);
+      const alexaPct = 100 - gabrielPct;
+
+      return (
+        <section id="milestones-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">Palabras que lo cambiaron todo</h2>
+          </div>
+          <div id="milestones-grid" className="milestones-grid">
+            {(hitosChat || []).map((hito) => {
+              if (hito.id === 'te-amo') {
+                return (
+                  <article key={hito.id} className="milestone-card glass-card">
+                    <div className="milestone-header">
+                      <span className="milestone-title">
+                        <span className="heartbeat" aria-hidden="true">❤️</span> Contador de "Te amo"
+                      </span>
+                      <span className="milestone-date">En nuestra relación entre los dos</span>
+                    </div>
+                    <div className="te-amo-total">
+                      <AnimatedNumber value={teAmoTotal} />
+                    </div>
+                    <p className="te-amo-label">veces que nos hemos dicho "Te amo"</p>
+                    <div className="bar-track" aria-label="Comparativa de Te amo Gabriel vs Alexa">
+                      <div className="bar-gabriel" style={{ width: `${gabrielPct}%` }} />
+                      <div className="bar-alexa" style={{ width: `${alexaPct}%` }} />
+                    </div>
+                    <div className="te-amo-breakdown">
+                      <span className="te-amo-pill te-amo-pill--gabriel">
+                        {relacion.nombre1 || 'Gabriel'}: {teAmoGabriel.toLocaleString('es-MX')} ({gabrielPct}%)
+                      </span>
+                      <span className="te-amo-pill te-amo-pill--alexa">
+                        {relacion.nombre2 || 'Alexa'}: {teAmoAlexa.toLocaleString('es-MX')} ({alexaPct}%)
+                      </span>
+                    </div>
+                    <p className="milestone-context">Cada "Te amo" entre nosotros desde que comenzó nuestra historia ✨</p>
+                  </article>
+                );
+              }
+
+              return (
+                <article key={hito.id} className="milestone-card glass-card">
+                  <div className="milestone-header">
+                    <span className="milestone-title">
+                      <span className="heartbeat" aria-hidden="true">❤️</span> {hito.titulo}
+                    </span>
+                    <time className="milestone-date">{hito.fecha}</time>
+                  </div>
+                  <div className="chat-bubble">
+                    <span className="chat-author">{hito.autor}</span>
+                    <p className="chat-text">{hito.mensaje}</p>
+                  </div>
+                  <p className="milestone-context">{hito.contexto}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      );
+    }
+
+    // 7. UvasSection (Menú modal en pantalla por cada uva)
+    function UvasSection({ deseos, onGrapeClick }) {
+      const [selected, setSelected] = useState(null);
+      const [opened, setOpened] = useState({});
+      const list = deseos || [];
+
+      const handleSelect = (item) => {
+        setSelected(item);
+        setOpened((prev) => ({ ...prev, [item.mes]: true }));
+        onGrapeClick();
+      };
+
+      const handleNext = () => {
+        if (!selected || list.length === 0) return;
+        const idx = list.findIndex((d) => d.mes === selected.mes);
+        const nextItem = list[(idx + 1) % list.length];
+        handleSelect(nextItem);
+      };
+
+      return (
+        <section id="uvas-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">Las 12 Uvas de Nuestro Año</h2>
+            <p className="section-subtitle">Toca cada uva para abrir su deseo en pantalla</p>
+          </div>
+
+          <div className="uvas-grid">
+            {list.map((item) => {
+              const isActive = selected?.mes === item.mes;
+              const isOpened = Boolean(opened[item.mes]);
+              return (
+                <button
+                  key={item.mes}
+                  type="button"
+                  className={`uva-pill ${isActive ? 'active' : ''} ${isOpened ? 'opened' : ''}`}
+                  onClick={() => handleSelect(item)}
+                >
+                  <span className="uva-num">🍇 {item.mes}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {selected && (
+            <div
+              className="uva-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Deseo ${selected.mes}`}
+              onClick={() => setSelected(null)}
+            >
+              <div className="uva-modal-card glass-card" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="uva-modal-close"
+                  onClick={() => setSelected(null)}
+                  aria-label="Cerrar"
+                >
+                  ✕
+                </button>
+                <div className="uva-modal-badge">🍇 Uva #{selected.mes}</div>
+                <h3 className="uva-modal-title">{selected.titulo}</h3>
+                <p className="uva-modal-text">{selected.deseo}</p>
+                <div className="uva-modal-actions">
+                  <button type="button" className="uva-modal-next" onClick={handleNext}>
+                    Siguiente uva ✨
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    // 8. TimelineSection
+    function TimelineSection({ timeline }) {
+      return (
+        <section id="timeline-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">12 Capítulos Rumbo al Primer Año</h2>
+          </div>
+          <div id="timeline-grid" className="timeline-grid">
+            {(timeline || []).map((item) => (
+              <article
+                key={item.mes}
+                className={`timeline-card glass-card ${item.desbloqueado ? 'is-unlocked' : 'is-locked'}`}
+              >
+                <div className="timeline-badge">Mes {item.mes}</div>
+                <h3 className="timeline-title">{item.titulo}</h3>
+                <p className="timeline-desc">
+                  {item.desbloqueado ? item.descripcion : '🔒 Próximamente en nuestro nuevo año'}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    // 9. LoveLetterSection
+    function LoveLetterSection({ carta }) {
+      const [isOpen, setIsOpen] = useState(false);
+
+      if (!carta) return null;
+
+      return (
+        <section id="letter-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">{carta.titulo || 'Carta de Año Nuevo'}</h2>
+          </div>
+
+          <div
+            className={`envelope-card glass-card ${isOpen ? 'is-open' : ''}`}
+            onClick={() => setIsOpen((v) => !v)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsOpen((v) => !v);
+              }
+            }}
+          >
+            {!isOpen ? (
+              <div className="envelope-closed">
+                <div className="wax-seal">❤️</div>
+                <p>Toca el sello para abrir tu carta</p>
+              </div>
+            ) : (
+              <div className="envelope-open">
+                <p className="letter-greeting">{carta.saludo}</p>
+                {(carta.parrafos || []).map((p, idx) => (
+                  <p key={idx} className="letter-paragraph">{p}</p>
+                ))}
+                <p className="letter-signature">{carta.firma}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    // 9.5 WrappedReelSection (antes de la galería)
+    function WrappedReelSection({ relacion, wrapped, media = [], hitosChat = [] }) {
+      const [reelIndex, setReelIndex] = useState(0);
+      const [reelPlaying, setReelPlaying] = useState(true);
+      const [isExpanded, setIsExpanded] = useState(false);
+
+      const daysTogether = useMemo(() => {
+        if (!relacion.fechaInicio) return 0;
+        const diff = Math.max(0, Date.now() - new Date(relacion.fechaInicio).getTime());
+        return Math.floor(diff / (1000 * 60 * 60 * 24));
+      }, [relacion.fechaInicio]);
+
+      const reelSlides = useMemo(() => {
+        const list = [];
+        list.push({
+          kind: 'phrase',
+          kicker: '23 de Abril · 8 Meses Juntos',
+          title: `${relacion.nombre1 || 'Gabriel'} & ${relacion.nombre2 || 'Alexa'}`,
+          text: `${daysTogether} días escribiendo nuestra historia favorita.`
+        });
+
+        const picksForMonth = (m, maxCount) =>
+          (media || []).filter((item) => item.month === m).slice(0, maxCount);
+
+        const milestonesByMonth = {
+          1: {
+            kind: 'phrase',
+            kicker: '21 y 25 de Abril',
+            title: 'Nuestros primeros latidos',
+            text: `"${hitosChat[0]?.mensaje || 'Porque a ti te amo<3'}" · "${hitosChat[1]?.mensaje || 'Te quiero 💖'}"`
+          },
+          2: {
+            kind: 'phrase',
+            kicker: '66,161 mensajes',
+            title: 'No paramos de hablar',
+            text: `${(wrapped.teQuieroTotal || 1062).toLocaleString('es-MX')} veces "Te quiero" y ${wrapped.teAmoTotal || 102} veces "Te amo".`
+          },
+          4: {
+            kind: 'phrase',
+            kicker: 'Puro cariño',
+            title: `${(wrapped.stickers || 10123).toLocaleString('es-MX')} stickers`,
+            text: 'Y nuestros emojis favoritos: ❤️ ✨ ✌️ 🥳 🍀'
+          },
+          6: {
+            kind: 'phrase',
+            kicker: 'Mes 6',
+            title: 'Nuestro primer sustito❤️✨',
+            text: ''
+          },
+          7: {
+            kind: 'phrase',
+            kicker: wrapped.diaMasActivo?.fecha || '19 de noviembre de 2026',
+            title: `${(wrapped.diaMasActivo?.cantidad || 1440).toLocaleString('es-MX')} mensajes en un día`,
+            text: `Noviembre fue nuestro mes récord con ${(wrapped.mesMasActivo?.cantidad || 9907).toLocaleString('es-MX')} mensajes.`
+          }
+        };
+
+        for (let m = 1; m <= 8; m++) {
+          const monthItems = picksForMonth(m, 2);
+          monthItems.forEach((item) => {
+            list.push({
+              kind: 'media',
+              mediaType: item.type,
+              src: item.src,
+              badge: `Mes ${m}`,
+              caption: item.caption || `Mes ${m}`
+            });
+          });
+          if (milestonesByMonth[m]) {
+            list.push(milestonesByMonth[m]);
+          }
+        }
+
+        list.push({
+          kind: 'phrase',
+          kicker: 'Feliz 8vo Mes & Año Nuevo',
+          title: 'Por nuestro primer año juntos ✨',
+          text: 'Lo mejor apenas comienza, mi niña hermosa ❤️'
+        });
+
+        return list;
+      }, [media, hitosChat, relacion, wrapped, daysTogether]);
+
+      const currentReel = reelSlides[reelIndex] || reelSlides[0];
+
+      useEffect(() => {
+        if (!reelPlaying || reelSlides.length <= 1) return;
+        if (isExpanded && currentReel?.mediaType === 'video') return;
+        const delay = currentReel?.mediaType === 'video' ? 6500 : 3800;
+        const t = setTimeout(() => {
+          setReelIndex((prev) => (prev + 1) % reelSlides.length);
+        }, delay);
+        return () => clearTimeout(t);
+      }, [reelIndex, reelPlaying, reelSlides.length, currentReel, isExpanded]);
+
+      useEffect(() => {
+        if (!isExpanded) return;
+        const onKey = (e) => {
+          if (e.key === 'Escape') setIsExpanded(false);
+          if (e.key === 'ArrowRight') setReelIndex((prev) => (prev + 1) % reelSlides.length);
+          if (e.key === 'ArrowLeft') setReelIndex((prev) => (prev - 1 + reelSlides.length) % reelSlides.length);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isExpanded, reelSlides.length]);
+
+      if (!currentReel) return null;
+
+      return (
+        <section id="wrapped-reel-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">Nuestra Película · 8 Meses</h2>
+            <p className="section-subtitle">Un recorrido por nuestras fechas y recuerdos favoritos</p>
+          </div>
+
+          <div className="wrapped-reel glass-card">
+            <div className="reel-progress" aria-hidden="true">
+              {reelSlides.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`reel-bar ${idx < reelIndex ? 'done' : ''} ${idx === reelIndex ? 'active' : ''}`}
+                />
+              ))}
+            </div>
+
+            <div
+              className="reel-stage"
+              key={reelIndex}
+              role="button"
+              tabIndex={0}
+              aria-label="Abrir reel en grande"
+              onClick={() => setIsExpanded(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsExpanded(true);
+                }
+              }}
+            >
+              <span className="reel-expand-hint" aria-hidden="true">⤢ Ver en grande</span>
+
+              {currentReel.kind === 'media' ? (
+                currentReel.mediaType === 'video' ? (
+                  isExpanded ? (
+                    <div className="reel-phrase-slide">
+                      <span className="reel-kicker">Video</span>
+                      <p className="reel-text">Reproduciendo en grande...</p>
+                    </div>
+                  ) : (
+                    <video
+                      src={currentReel.src}
+                      className="reel-media"
+                      autoPlay
+                      muted
+                      playsInline
+                      onEnded={() => setReelIndex((prev) => (prev + 1) % reelSlides.length)}
+                    />
+                  )
+                ) : (
+                  <img src={currentReel.src} alt={currentReel.caption} className="reel-media reel-kenburns" />
+                )
+              ) : (
+                <div className="reel-phrase-slide">
+                  <span className="reel-kicker">{currentReel.kicker}</span>
+                  <h3 className="reel-title shimmer-title">{currentReel.title}</h3>
+                  {currentReel.text && <p className="reel-text">{currentReel.text}</p>}
+                </div>
+              )}
+
+              <div className="reel-overlay">
+                {currentReel.kind === 'media' && (
+                  <div className="reel-caption-box">
+                    <span className="reel-badge">{currentReel.badge}</span>
+                    <p className="reel-caption">{currentReel.caption}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="reel-controls">
+              <div className="reel-nav-group">
+                <button
+                  type="button"
+                  className="reel-nav-btn"
+                  aria-label="Anterior"
+                  onClick={() => setReelIndex((prev) => (prev - 1 + reelSlides.length) % reelSlides.length)}
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="reel-play-btn"
+                  onClick={() => setReelPlaying((p) => !p)}
+                >
+                  {reelPlaying ? '❚❚ Pausar' : '▶ Reproducir'}
+                </button>
+                <button
+                  type="button"
+                  className="reel-nav-btn"
+                  aria-label="Siguiente"
+                  onClick={() => setReelIndex((prev) => (prev + 1) % reelSlides.length)}
+                >
+                  ›
+                </button>
+              </div>
+              <span className="reel-counter">{reelIndex + 1} / {reelSlides.length}</span>
+            </div>
+          </div>
+
+          {isExpanded && ReactDOM.createPortal(
+            <div
+              className="reel-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Reel en pantalla grande"
+              onClick={() => setIsExpanded(false)}
+            >
+              <div className="reel-modal-inner" onClick={(e) => e.stopPropagation()}>
+                <div className="reel-modal-top">
+                  <div className="reel-progress" aria-hidden="true">
+                    {reelSlides.map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`reel-bar ${idx < reelIndex ? 'done' : ''} ${idx === reelIndex ? 'active' : ''}`}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="reel-modal-close"
+                    aria-label="Cerrar reel"
+                    onClick={() => setIsExpanded(false)}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="reel-modal-stage" key={`modal-${reelIndex}`}>
+                  {currentReel.kind === 'media' ? (
+                    currentReel.mediaType === 'video' ? (
+                      <video
+                        src={currentReel.src}
+                        className="reel-modal-media"
+                        controls
+                        autoPlay
+                        playsInline
+                        onEnded={() => {
+                          if (reelPlaying) setReelIndex((prev) => (prev + 1) % reelSlides.length);
+                        }}
+                      />
+                    ) : (
+                      <img src={currentReel.src} alt={currentReel.caption} className="reel-modal-media" />
+                    )
+                  ) : (
+                    <div className="reel-phrase-slide">
+                      <span className="reel-kicker">{currentReel.kicker}</span>
+                      <h3 className="reel-title shimmer-title">{currentReel.title}</h3>
+                      <p className="reel-text">{currentReel.text}</p>
+                    </div>
+                  )}
+                </div>
+
+                {currentReel.kind === 'media' && (
+                  <div className="reel-modal-caption">
+                    <span className="reel-badge">{currentReel.badge}</span>
+                    <p className="reel-caption">{currentReel.caption}</p>
+                  </div>
+                )}
+
+                <div className="reel-modal-controls">
+                  <div className="reel-nav-group">
+                    <button
+                      type="button"
+                      className="reel-nav-btn"
+                      aria-label="Anterior"
+                      onClick={() => setReelIndex((prev) => (prev - 1 + reelSlides.length) % reelSlides.length)}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      className="reel-play-btn"
+                      onClick={() => setReelPlaying((p) => !p)}
+                    >
+                      {reelPlaying ? '❚❚ Pausar' : '▶ Reproducir'}
+                    </button>
+                    <button
+                      type="button"
+                      className="reel-nav-btn"
+                      aria-label="Siguiente"
+                      onClick={() => setReelIndex((prev) => (prev + 1) % reelSlides.length)}
+                    >
+                      ›
+                    </button>
+                  </div>
+                  <span className="reel-counter">{reelIndex + 1} / {reelSlides.length}</span>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+        </section>
+      );
+    }
+
+    // 10. GallerySection + Lightbox
+    function GallerySection({ media }) {
+      const PAGE_SIZE = 24;
+      const [filter, setFilter] = useState('all');
+      const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+      const [lightboxItem, setLightboxItem] = useState(null);
+
+      const filtered = useMemo(() => {
+        if (filter === 'all') return media;
+        if (filter === 'image' || filter === 'video') {
+          return media.filter((m) => m.type === filter);
+        }
+        if (filter.startsWith('month-')) {
+          const monthNum = Number(filter.replace('month-', ''));
+          return media.filter((m) => Number(m.month) === monthNum);
+        }
+        return media;
+      }, [media, filter]);
+
+      useEffect(() => {
+        const onKey = (e) => {
+          if (e.key === 'Escape') setLightboxItem(null);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+
+      const filterButtons = [
+        { key: 'all', label: 'Todos' },
+        { key: 'image', label: 'Fotos' },
+        { key: 'video', label: 'Videos' },
+        ...Array.from({ length: 8 }, (_, i) => ({ key: `month-${i + 1}`, label: `Mes ${i + 1}` }))
+      ];
+
+      const slice = filtered.slice(0, visibleCount);
+
+      return (
+        <section id="gallery-section" className="section fade-up">
+          <div className="section-header">
+            <h2 className="shimmer-title">Nuestros Recuerdos</h2>
+          </div>
+
+          <div id="gallery-filters" className="gallery-filters">
+            {filterButtons.map((btn) => (
+              <button
+                key={btn.key}
+                type="button"
+                className={`filter-btn ${filter === btn.key ? 'active' : ''}`}
+                onClick={() => {
+                  setFilter(btn.key);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <div id="gallery-empty" className="gallery-empty glass-card">
+              <p>✨ Muy pronto aquí estarán nuestras fotos y videos de estos 8 meses.</p>
+            </div>
+          ) : (
+            <>
+              <div id="gallery-grid" className="gallery-grid">
+                {slice.map((item, idx) => (
+                  <button
+                    key={item.id ?? idx}
+                    type="button"
+                    className="gallery-item"
+                    onClick={() => setLightboxItem(item)}
+                  >
+                    {item.type === 'video' ? (
+                      <>
+                        <video src={item.src} muted playsInline preload="metadata" />
+                        <span className="video-badge">▶ Video</span>
+                      </>
+                    ) : (
+                      <img src={item.src} alt={item.caption || 'Recuerdo'} loading="lazy" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {visibleCount < filtered.length && (
+                <div className="gallery-actions">
+                  <button
+                    type="button"
+                    id="load-more-btn"
+                    className="load-more-btn"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  >
+                    Cargar más recuerdos
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {lightboxItem && (
+            <div
+              id="lightbox-modal"
+              className="lightbox-modal"
+              onClick={(e) => {
+                if (e.target.id === 'lightbox-modal') setLightboxItem(null);
+              }}
+            >
+              <button
+                type="button"
+                id="lightbox-close"
+                className="lightbox-close"
+                onClick={() => setLightboxItem(null)}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+              <div id="lightbox-media" className="lightbox-media">
+                {lightboxItem.type === 'video' ? (
+                  <video src={lightboxItem.src} controls autoPlay playsInline />
+                ) : (
+                  <img src={lightboxItem.src} alt={lightboxItem.caption || 'Recuerdo'} />
+                )}
+              </div>
+              {lightboxItem.caption && (
+                <p id="lightbox-caption" className="lightbox-caption">{lightboxItem.caption}</p>
+              )}
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    // 11. ToastSection
+    function ToastSection({ onToast }) {
+      return (
+        <section id="newyear-toast" className="toast-section fade-up">
+          <div className="toast-glasses" aria-hidden="true">🥂</div>
+          <h2 className="shimmer-title">Por un año nuevo juntos</h2>
+          <p className="toast-subtitle">Gracias por estos 8 meses inolvidables. Lo mejor apenas comienza.</p>
+          <button type="button" id="toast-btn" className="toast-btn" onClick={onToast}>
+            Brindar por nuestro año 🥂
+          </button>
+        </section>
+      );
+    }
+
+    function App() {
+      const datos = window.DATOS_8VOMES || {};
+      const {
+        relacion = {},
+        wrapped = {},
+        hitosChat = [],
+        timeline = [],
+        deseosAnioNuevo = [],
+        carta = null,
+        media = []
+      } = datos;
+
+      const [entered, setEntered] = useState(false);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [burstSignal, setBurstSignal] = useState(null);
+      const audioRef = useRef(null);
+
+      useEffect(() => {
+        const audio = new Audio('musica.mp3');
+        audio.loop = true;
+        audioRef.current = audio;
+        return () => {
+          audio.pause();
+        };
+      }, []);
+
+      const tryPlayMusic = () => {
+        if (!audioRef.current) return;
+        audioRef.current.play()
+          .then(() => setIsPlaying(true))
+          .catch(() => setIsPlaying(false));
+      };
+
+      const toggleMusic = () => {
+        if (!audioRef.current) return;
+        if (isPlaying) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        } else {
+          tryPlayMusic();
+        }
+      };
+
+      const handleEnter = () => {
+        setEntered(true);
+        setBurstSignal({ id: Date.now(), massive: true });
+        tryPlayMusic();
+      };
+
+      return (
+        <>
+          <FireworksCanvas burstSignal={burstSignal} />
+          <TopNav isPlaying={isPlaying} onToggleMusic={toggleMusic} />
+
+          {!entered ? (
+            <GateScreen relacion={relacion} onEnter={handleEnter} />
+          ) : (
+            <main id="main-content" className="main-content">
+              <WrappedSection relacion={relacion} wrapped={wrapped} media={media} hitosChat={hitosChat} />
+              <MilestonesSection hitosChat={hitosChat} relacion={relacion} wrapped={wrapped} />
+              <UvasSection
+                deseos={deseosAnioNuevo}
+                onGrapeClick={() => setBurstSignal({ id: Date.now(), massive: false })}
+              />
+              <TimelineSection timeline={timeline} />
+              <LoveLetterSection carta={carta} />
+              <WrappedReelSection relacion={relacion} wrapped={wrapped} media={media} hitosChat={hitosChat} />
+              <GallerySection media={media} />
+              <ToastSection onToast={() => setBurstSignal({ id: Date.now(), massive: true })} />
+            </main>
+          )}
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
